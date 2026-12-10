@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      OUTCOME: ${{ runner.temp }}/outcome.json
+      OUTCOME: /tmp/outcome.json
     steps:
       - uses: actions/checkout@v4
 
