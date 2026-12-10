@@ -1,0 +1,50 @@
+name: Sets annehmen
+
+on:
+  issues:
+    types: [opened]
+  push:
+    paths:
+      - "sets/*.json"
+      - "!sets/index.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pages: write
+
+concurrency:
+  group: sets
+  cancel-in-progress: false
+
+jobs:
+  sets:
+    if: github.event_name != 'issues' || (github.event.issue.user.type != 'Bot' && contains(github.event.issue.body, 'clocktower-set'))
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      OUTCOME: ${{ runner.temp }}/outcome.json
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set aus dem Issue übernehmen
+        if: github.event_name == 'issues'
+        run: python3 .github/sets.py issue
+
+      - name: Liste neu erstellen
+        run: python3 .github/sets.py index
+
+      - name: Speichern
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sets
+          if git diff --cached --quiet; then echo "Keine Änderung"; else git commit -m "Sets aktualisiert" && git push; fi
+
+      - name: Seite neu veröffentlichen
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
+
+      - name: Absender informieren
+        if: github.event_name == 'issues'
+        run: python3 .github/sets.py reply
